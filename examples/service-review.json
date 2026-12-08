@@ -1,0 +1,26 @@
+{
+  "title": "Weekly service review",
+  "summary": "Most checks passed across all three services. The reporting service has the most follow-up work.",
+  "takeaways": [
+    "Reporting has five checks to investigate. Search has two and ingestion has one.",
+    "Each service ran 20 checks, so the counts are directly comparable."
+  ],
+  "sections": [
+    {
+      "type": "bar",
+      "title": "Checks needing follow-up",
+      "unit": "checks",
+      "values": [
+        {"label": "Reporting", "value": 5},
+        {"label": "Search", "value": 2},
+        {"label": "Ingestion", "value": 1}
+      ]
+    },
+    {
+      "type": "text",
+      "title": "How to read this example",
+      "body": "These are invented figures. A follow-up count shows how many checks need investigation. It does not measure severity or identify the cause."
+    }
+  ],
+  "sources": []
+}
