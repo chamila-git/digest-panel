@@ -1,6 +1,10 @@
-# Agent Reports
+# Digest Panel
 
 A local starter for agents to write visual explanations and for you to read them in one browser interface. Each report leads with the takeaway, then shows the evidence and links to sources.
+
+## Product scope
+
+Digest Panel is planned as a separate, hosted, phone-installable reading app for curated reports, diagrams, learning resources, UI options and morning digests. The target feed shows the latest updates first with author, update time, project and topic navigation, search and filters. Entries can reference a stable project ID, the source task or issue and durable notes. Agents publish, replace and retire feed entries while the notes repository keeps the history. The publishing interface and hosting are open design decisions. Build Hub can operate independently.
 
 ## Run locally
 

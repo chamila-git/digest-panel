@@ -97,6 +97,6 @@ export function createReportServer(directory = defaultDirectory) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const port = Number(process.env.PORT ?? 4173)
   createReportServer().listen(port, '127.0.0.1', function () {
-    console.log(`Agent Reports is available at http://127.0.0.1:${this.address().port}`)
+    console.log(`Digest Panel is available at http://127.0.0.1:${this.address().port}`)
   })
 }

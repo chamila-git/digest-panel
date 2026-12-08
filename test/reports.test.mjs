@@ -31,7 +31,7 @@ test('the viewer receives valid reports and skips invalid drafts', async (t) => 
 
   const page = await fetch(origin)
   assert.equal(page.status, 200)
-  assert.match(await page.text(), /Agent Reports/)
+  assert.match(await page.text(), /Digest Panel/)
   const response = await fetch(`${origin}/api/reports`)
   assert.deepEqual(await response.json(), { reports: [{ ...report, id: 'verified' }], skipped: 2 })
   assert.equal((await fetch(`${origin}/api/reports`, { method: 'POST' })).status, 405)
