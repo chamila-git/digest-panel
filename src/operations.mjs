@@ -40,8 +40,8 @@ function sniffImage(buffer) {
   return null
 }
 
-export function createOperations(store, { origin = '' } = {}) {
-  const entryUrl = (id) => `${origin}/#/entry/${id}`
+export function createOperations(store, { origin = '', basePath = '/' } = {}) {
+  const entryUrl = (id) => `${origin}${basePath}#/entry/${id}`
 
   function check(author, input, { forWrite = true } = {}) {
     const result = validateEntry(input)
@@ -98,7 +98,7 @@ export function createOperations(store, { origin = '' } = {}) {
       failIfInvalid(result)
       const id = store.createPreview(author.id, result.entry)
       const preview = store.getPreview(id)
-      return { preview_id: id, url: `${origin}/#/preview/${id}`, expires_at: preview.expires_at, warnings: result.warnings }
+      return { preview_id: id, url: `${origin}${basePath}#/preview/${id}`, expires_at: preview.expires_at, warnings: result.warnings }
     },
 
     publishEntry(author, { entry, base_revision }) {

@@ -14,21 +14,29 @@ const types = {
 }
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
 
-function loadPublic() {
+function loadPublic(basePath) {
   const files = new Map()
-  const hash = createHash('sha256')
+  const hash = createHash('sha256').update(basePath)
   for (const name of readdirSync(publicDir).sort()) {
     const path = join(publicDir, name)
     if (!statSync(path).isFile()) continue
     const ext = name.slice(name.lastIndexOf('.'))
     if (!types[ext]) continue
-    const body = readFileSync(path)
+    const raw = readFileSync(path)
+    const body = name === 'index.html' || name === 'manifest.webmanifest'
+      ? Buffer.from(raw.toString().replaceAll('__BASE_PATH__', basePath))
+      : raw
     hash.update(name).update(body)
     files.set('/' + name, { body, type: types[ext] })
   }
   const version = hash.digest('hex').slice(0, 12)
   const sw = files.get('/sw.js')
-  if (sw) sw.body = Buffer.from(sw.body.toString().replace('__APP_VERSION__', version).replace('__SHELL__', JSON.stringify(['/', ...[...files.keys()].filter((p) => p !== '/sw.js' && p !== '/index.html')])))
+  if (sw) {
+    const shell = [basePath, ...[...files.keys()]
+      .filter((path) => path !== '/sw.js' && path !== '/index.html')
+      .map((path) => basePath + path.slice(1))]
+    sw.body = Buffer.from(sw.body.toString().replace('__APP_VERSION__', version).replace('__SHELL__', JSON.stringify(shell)))
+  }
   files.set('/', files.get('/index.html'))
   return { files, version }
 }
@@ -133,8 +141,9 @@ function checkAnswers(block, payload) {
 }
 
 export function createDigestServer({ store, config, auth }) {
-  const ops = createOperations(store, { origin: config.origin })
-  const { files, version } = loadPublic()
+  const { origin, basePath = '/' } = config
+  const ops = createOperations(store, { origin, basePath })
+  const { files, version } = loadPublic(basePath)
   const open = !auth
 
   function agentFor(request) {
