@@ -4,6 +4,8 @@ import { renderBlocks } from './render.js'
 const main = document.getElementById('main')
 const nav = document.getElementById('nav')
 const toast = document.getElementById('toast')
+const appUrl = (path) => new URL(path, import.meta.url).href
+const assetUrl = (asset) => appUrl(`app/assets/${encodeURIComponent(asset)}`)
 const session = { name: '', refUrls: {}, app: null, feed: null }
 
 class HttpError extends Error {
@@ -15,7 +17,7 @@ class HttpError extends Error {
 }
 
 async function api(path, { method = 'GET', body } = {}) {
-  const response = await fetch(`/app/api${path}`, {
+  const response = await fetch(appUrl(`app/api${path}`), {
     method, credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined
@@ -221,7 +223,7 @@ async function entryView(id, revision) {
   const ctx = {
     entryId: data.id, revision: data.shown_revision, responses: data.responses.filter((r) => r.revision === data.shown_revision),
     canSubmit: isCurrent && data.status === 'published',
-    assetUrl: (asset) => `/app/assets/${encodeURIComponent(asset)}`, refUrl,
+    assetUrl, refUrl,
     submit: (blockId, payload) => api(`/entries/${data.id}/responses`, { method: 'POST', body: { block_id: blockId, revision: data.shown_revision, ...payload } })
   }
   let saved = data.saved
@@ -263,7 +265,7 @@ async function entryView(id, revision) {
 
 async function previewView(id) {
   const data = await api(`/previews/${id}`)
-  const ctx = { entryId: `preview-${id}`, revision: 0, responses: [], canSubmit: false, assetUrl: (a) => `/app/assets/${encodeURIComponent(a)}`, refUrl, submit: async () => { throw new Error('Previews do not take answers.') } }
+  const ctx = { entryId: `preview-${id}`, revision: 0, responses: [], canSubmit: false, assetUrl, refUrl, submit: async () => { throw new Error('Previews do not take answers.') } }
   return [
     entryHeader(`Preview · ${kindLabel(data.body.kind)}`),
     articleBody(data.body, {
@@ -368,7 +370,7 @@ async function checkForUpdates() {
 async function boot() {
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     const hadController = Boolean(navigator.serviceWorker.controller)
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
+    navigator.serviceWorker.register(appUrl('sw.js')).catch(() => {})
     // A new release has taken over: reload once. Form drafts are kept on the device.
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) location.reload() })
   }

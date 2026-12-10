@@ -20,7 +20,7 @@ export async function hashPassword(password) {
 
 // Returns null when no password is configured: the app is then open, which the
 // server only allows on a loopback address.
-export function ownerAuth({ passwordHash, sessionSecret, secure }) {
+export function ownerAuth({ passwordHash, sessionSecret, secure, cookiePath = '/' }) {
   if (!passwordHash) return null
   const parsed = hashPattern.exec(passwordHash)
   if (!parsed) throw new Error('DIGEST_OWNER_PASSWORD_HASH is not a hash from `digest admin hash-password`.')
@@ -32,7 +32,7 @@ export function ownerAuth({ passwordHash, sessionSecret, secure }) {
   const secret = Buffer.from(sessionSecret, 'hex')
   // Binding the signature to the password hash signs everyone out when the password changes.
   const sign = (value) => createHmac('sha256', secret).update(passwordHash + ':' + value).digest()
-  const attrs = 'Path=/; HttpOnly; SameSite=Strict' + (secure ? '; Secure' : '')
+  const attrs = `Path=${cookiePath}; HttpOnly; SameSite=Strict` + (secure ? '; Secure' : '')
   const nowSeconds = () => Math.floor(Date.now() / 1000)
   let windowStart = 0
   let attempts = 0

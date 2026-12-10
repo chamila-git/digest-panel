@@ -16,3 +16,14 @@ test('reference URL templates merge with the GitHub default', () => {
   assert.equal(config.refUrls.taskengine, 'https://tasks.example.com/{id}')
   assert.match(config.refUrls.github, /github\.com/)
 })
+
+test('the external base path is separate from the origin', () => {
+  assert.equal(loadConfig({}).basePath, '/')
+  const config = loadConfig({ DIGEST_ORIGIN: 'https://digest.example.com/', DIGEST_BASE_PATH: '/digest' })
+  assert.equal(config.origin, 'https://digest.example.com')
+  assert.equal(config.basePath, '/digest/')
+  assert.throws(() => loadConfig({ DIGEST_ORIGIN: 'https://digest.example.com/digest' }), /DIGEST_ORIGIN/)
+  for (const path of ['digest', '//digest', '/digest/../elsewhere', '/digest?x=1', '/digest; Secure']) {
+    assert.throws(() => loadConfig({ DIGEST_BASE_PATH: path }), /DIGEST_BASE_PATH/)
+  }
+})

@@ -105,7 +105,8 @@ Run Digest Panel as one Zo user service, as with the budget app.
    | Variable | Value |
    | --- | --- |
    | `DIGEST_HOST` | `0.0.0.0` |
-   | `DIGEST_ORIGIN` | The service's public HTTPS URL, with no trailing slash |
+   | `DIGEST_ORIGIN` | The public HTTPS scheme and host, with an optional port |
+   | `DIGEST_BASE_PATH` | The public path prefix, such as `/digest/`. Defaults to `/`. |
    | `DIGEST_OWNER_PASSWORD_HASH` | The `scrypt$...` line from step 2 |
    | `DIGEST_SESSION_SECRET` | The 64 hexadecimal characters from step 2 |
    | `DIGEST_DATA_DIR` | A folder outside the clone, such as `/home/workspace/digest-data` |
@@ -115,6 +116,10 @@ Run Digest Panel as one Zo user service, as with the budget app.
    Instead of separate variables, you can put the same keys in a JSON file and set `DIGEST_CONFIG_FILE` to its path.
 5. Start the service, open its URL on your phone, sign in and add it to your home screen.
 6. Register projects and agents with the `digest admin` commands above, using the same `DIGEST_DATA_DIR`.
+
+### Behind a prefix-stripping router
+
+For `https://agents.example.com/digest/`, set `DIGEST_ORIGIN=https://agents.example.com` and `DIGEST_BASE_PATH=/digest/`. Have the router redirect `/digest` to `/digest/` and strip the `/digest` prefix when forwarding requests. Agents use `https://agents.example.com/digest/mcp` for MCP, or `https://agents.example.com/digest/` for the CLI server URL. The health check is at `/digest/health`.
 
 To update, pull the new code and restart the service. Open copies of the app pick up the new version on their own.
 
