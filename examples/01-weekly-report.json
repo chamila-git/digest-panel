@@ -1,0 +1,73 @@
+{
+  "format": "digest/v2",
+  "project": "digest-panel",
+  "key": "weekly-service-review",
+  "kind": "report",
+  "title": "Weekly service review",
+  "summary": "Search got faster after the index change. Reporting still has five checks that need a follow-up.",
+  "topics": ["service-review", "weekly"],
+  "priority": "normal",
+  "refs": [
+    { "system": "github", "id": "example/digest-panel#12", "label": "Search filters" },
+    { "system": "url", "id": "runbook", "url": "https://example.com/runbook", "label": "Runbook" }
+  ],
+  "blocks": [
+    { "type": "takeaways", "items": [
+      "Search is 40% faster since the index change on Tuesday.",
+      "Reporting has five checks that need a follow-up before the March review.",
+      "No action is needed from you this week."
+    ] },
+    { "type": "stats", "items": [
+      { "label": "Checks run", "value": 60, "delta": "+6 this week", "trend": [48, 50, 54, 54, 60] },
+      { "label": "Follow-ups", "value": 8, "tone": "warning", "delta": "-2 this week" },
+      { "label": "Uptime", "value": "99.9", "unit": "%", "tone": "success" }
+    ] },
+    { "type": "chart", "chart": "bar", "title": "Checks needing follow-up, by service", "unit": "checks",
+      "x": ["Reporting", "Search", "Ingestion"],
+      "series": [{ "name": "Follow-ups", "values": [5, 2, 1] }] },
+    { "type": "chart", "chart": "line", "title": "Median search time by day", "unit": "ms",
+      "x": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "series": [
+        { "name": "This week", "values": [210, 180, 130, 126, 124, 120, 122] },
+        { "name": "Last week", "values": [212, 208, 215, 209, 211, 206, 210] }
+      ],
+      "note": "The index change shipped on Tuesday afternoon." },
+    { "type": "markdown", "text": "## What changed\n\nThe search index now stores **one row per document** instead of one per field. Queries touch fewer pages, so the median search fell from about 210 ms to 124 ms.\n\n- Reindexing took 14 minutes\n- No queries failed during the switch" },
+    { "type": "callout", "tone": "warning", "title": "Reporting follow-ups", "text": "Five reporting checks still use the old export. They will fail when the old export is removed in March." },
+    { "type": "table", "caption": "Checks by service", "columns": [
+      { "key": "service", "label": "Service" },
+      { "key": "checks", "label": "Checks", "format": "number", "align": "right" },
+      { "key": "follow", "label": "Follow-ups", "format": "number", "align": "right" },
+      { "key": "pass", "label": "Pass rate", "format": "percent", "align": "right" }
+    ], "rows": [
+      { "service": "Search", "checks": 20, "follow": 2, "pass": 90 },
+      { "service": "Reporting", "checks": 20, "follow": 5, "pass": 75 },
+      { "service": "Ingestion", "checks": 20, "follow": 1, "pass": 95 }
+    ] },
+    { "type": "flow", "direction": "TD", "nodes": [
+      { "id": "agent", "label": "Agent", "shape": "person" },
+      { "id": "api", "label": "Digest Panel", "detail": "API and MCP", "tone": "accent" },
+      { "id": "db", "label": "SQLite", "shape": "database" },
+      { "id": "you", "label": "You", "detail": "Phone app" }
+    ], "edges": [
+      { "from": "agent", "to": "api", "label": "publish" },
+      { "from": "api", "to": "db" },
+      { "from": "api", "to": "you" },
+      { "from": "you", "to": "agent", "label": "answers", "style": "dashed" }
+    ] },
+    { "type": "timeline", "events": [
+      { "date": "Feb 2", "label": "Index change designed", "status": "done" },
+      { "date": "Feb 10", "label": "Index change shipped", "status": "done" },
+      { "date": "Feb 24", "label": "Reporting checks moved", "status": "current" },
+      { "date": "Mar 10", "label": "Old export removed", "status": "planned" }
+    ] },
+    { "type": "task", "ref": { "system": "github", "id": "example/digest-panel#12" }, "title": "Move reporting checks to the new export", "status": "in-progress", "owner": "Build agent", "due": "Feb 24" },
+    { "type": "details", "summary": "How this was measured", "blocks": [
+      { "type": "markdown", "text": "Median of all production searches per day, measured at the API. Checks are the nightly synthetic checks." },
+      { "type": "code", "language": "bash", "code": "npm run checks -- --service search --since 7d", "caption": "Reproduce the numbers." }
+    ] }
+  ],
+  "sources": [
+    { "label": "Nightly check results", "url": "https://example.com/checks" }
+  ]
+}

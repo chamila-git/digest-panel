@@ -1,0 +1,19 @@
+{
+  "format": "digest/v2",
+  "project": "digest-panel",
+  "key": "build-progress",
+  "kind": "update",
+  "title": "Build progress: phone app",
+  "summary": "The reading app installs on a phone and updates itself. Notifications are next.",
+  "topics": ["release"],
+  "blocks": [
+    { "type": "progress", "items": [
+      { "label": "Reading app", "done": 9, "total": 10 },
+      { "label": "Agent interface", "done": 7, "total": 8 },
+      { "label": "Notifications", "done": 0, "total": 4 }
+    ] },
+    { "type": "callout", "tone": "success", "title": "Installable", "text": "Add it to your home screen from the browser share menu. New versions load the next time you open it." },
+    { "type": "task", "ref": { "system": "github", "id": "example/digest-panel#20" }, "title": "Phone notifications for questions", "status": "todo", "owner": "Build agent" }
+  ],
+  "sources": []
+}

@@ -1,102 +1,78 @@
-import { readFile, readdir } from 'node:fs/promises'
-import { createServer } from 'node:http'
-import { join } from 'node:path'
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { ownerAuth } from './src/auth.mjs'
+import { createDigestServer } from './src/http.mjs'
+import { createOperations } from './src/operations.mjs'
+import { openStore } from './src/store.mjs'
 
-const example = new URL('./examples/service-review.json', import.meta.url)
-const defaultDirectory = fileURLToPath(new URL('./reports/', import.meta.url))
-const assets = new Map([
-  ['/', ['index.html', 'text/html']],
-  ['/viewer.js', ['viewer.js', 'text/javascript']],
-  ['/styles.css', ['styles.css', 'text/css']]
-])
+const loopback = ['127.0.0.1', 'localhost', '::1']
 
-const isText = (value) => typeof value === 'string' && value.trim().length > 0
-const isList = (value, check) => Array.isArray(value) && value.length > 0 && value.every(check)
-
-function isSource(source) {
-  if (!isText(source?.label) || !isText(source.url)) return false
-  return ['https:', 'http:'].includes(URL.parse(source.url)?.protocol)
-}
-
-function isSection(section) {
-  if (!isText(section?.title)) return false
-  if (section.type === 'text') return isText(section.body)
-  return section.type === 'bar'
-    && (section.unit === undefined || isText(section.unit))
-    && isList(section.values, (entry) => isText(entry?.label)
-      && Number.isFinite(entry.value) && entry.value >= 0)
-}
-
-function isReport(report) {
-  return isText(report?.title) && isText(report.summary) && isList(report.takeaways, isText)
-    && isList(report.sections, isSection) && Array.isArray(report.sources)
-    && report.sources.every(isSource)
-}
-
-async function loadReports(directory) {
-  const entries = await readdir(directory, { withFileTypes: true }).catch((error) => {
-    if (error.code === 'ENOENT') return []
-    throw error
-  })
-  const files = entries
-    .filter((entry) => entry.isFile() && /^[a-z0-9]+(?:-[a-z0-9]+)*\.json$/.test(entry.name)
-      && entry.name !== 'example-service-review.json')
-    .map((entry) => entry.name)
-    .sort()
-
-  const results = await Promise.all(files.map(async (name) => {
-    try {
-      const report = JSON.parse(await readFile(join(directory, name), 'utf8'))
-      return isReport(report) ? { ...report, id: name.slice(0, -5) } : null
-    } catch (error) {
-      if (error instanceof SyntaxError || error.code === 'ENOENT') return null
-      throw error
-    }
-  }))
-  const reports = results.filter(Boolean)
-  const skipped = files.length - reports.length
-  if (directory === defaultDirectory) {
-    reports.push({ ...JSON.parse(await readFile(example, 'utf8')), id: 'example-service-review' })
+// Reads settings from the environment, or from the JSON file named by DIGEST_CONFIG_FILE.
+export function loadConfig(env = process.env) {
+  let file = {}
+  if (env.DIGEST_CONFIG_FILE) file = JSON.parse(readFileSync(env.DIGEST_CONFIG_FILE, 'utf8'))
+  const get = (name) => env[name] ?? file[name]
+  const port = Number(get('PORT') ?? 4173)
+  const host = get('DIGEST_HOST') ?? '127.0.0.1'
+  const origin = (get('DIGEST_ORIGIN') ?? `http://127.0.0.1:${port}`).replace(/\/$/, '')
+  let refUrls = get('DIGEST_REF_URLS') ?? {}
+  if (typeof refUrls === 'string') refUrls = JSON.parse(refUrls)
+  const config = {
+    port, host, origin,
+    dataDir: resolve(get('DIGEST_DATA_DIR') ?? fileURLToPath(new URL('./data/', import.meta.url))),
+    passwordHash: get('DIGEST_OWNER_PASSWORD_HASH'),
+    sessionSecret: get('DIGEST_SESSION_SECRET'),
+    ownerName: get('DIGEST_OWNER_NAME') ?? '',
+    refUrls: { github: 'https://github.com/{repo}/issues/{number}', ...refUrls }
   }
-  return { reports, skipped }
+  const url = new URL(origin)
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback.includes(url.hostname.replace(/^\[|\]$/g, '')))) {
+    throw new Error('DIGEST_ORIGIN must be an https origin, or an http loopback origin for local use.')
+  }
+  if (!config.passwordHash && !loopback.includes(host)) {
+    throw new Error('Set DIGEST_OWNER_PASSWORD_HASH and DIGEST_SESSION_SECRET before listening on a non-loopback address.')
+  }
+  return config
 }
 
-export function createReportServer(directory = defaultDirectory) {
-  return createServer(async (request, response) => {
-    response.setHeader('Cache-Control', 'no-store')
-    response.setHeader('X-Content-Type-Options', 'nosniff')
-    response.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'")
+// Fills a fresh store with a demo project, an agent and the example entries.
+export function seedDemo(store) {
+  store.upsertProject('digest-panel', 'Digest Panel', 'The reading app itself')
+  store.upsertProject('garden', 'Garden', 'An example life project')
+  store.createAuthor({ id: 'example-agent', name: 'Example Agent', scopes: ['entries:write', 'entries:read', 'responses:read'], projects: ['*'] })
+  const author = store.getAuthor('example-agent')
+  const ops = createOperations(store)
+  const dir = fileURLToPath(new URL('./examples/', import.meta.url))
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
+    ops.publishEntry(author, { entry: JSON.parse(readFileSync(join(dir, name), 'utf8')) })
+  }
+}
 
-    if (request.method !== 'GET') {
-      response.writeHead(405, { Allow: 'GET' }).end()
-      return
-    }
-
-    const path = request.url.split('?')[0]
-    try {
-      if (path === '/api/reports') {
-        const data = await loadReports(directory)
-        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(data))
-        return
-      }
-      const asset = assets.get(path)
-      if (!asset) {
-        response.writeHead(404).end()
-        return
-      }
-      const [name, mime] = asset
-      const contents = await readFile(new URL(`./public/${name}`, import.meta.url))
-      response.writeHead(200, { 'Content-Type': `${mime}; charset=utf-8` }).end(contents)
-    } catch {
-      response.writeHead(500).end('Unable to load reports.')
-    }
+export function start({ env = process.env, demo = false } = {}) {
+  const config = loadConfig(env)
+  if (demo) {
+    config.dataDir = mkdtempSync(join(tmpdir(), 'digest-demo-'))
+    config.passwordHash = undefined
+    if (!loopback.includes(config.host)) throw new Error('Demo mode only listens on a loopback address.')
+  }
+  const store = openStore(config.dataDir)
+  if (demo) seedDemo(store)
+  const auth = ownerAuth({ passwordHash: config.passwordHash, sessionSecret: config.sessionSecret, secure: config.origin.startsWith('https:') })
+  const server = createDigestServer({ store, config, auth })
+  server.listen(config.port, config.host, () => {
+    console.log(`Digest Panel is listening on http://${config.host}:${server.address().port}${demo ? ' with demo data' : ''}`)
+    if (!auth) console.log('No owner password is set, so the reading app is open to anyone who can reach this loopback address.')
   })
+  return { server, store, config }
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const port = Number(process.env.PORT ?? 4173)
-  createReportServer().listen(port, '127.0.0.1', function () {
-    console.log(`Digest Panel is available at http://127.0.0.1:${this.address().port}`)
-  })
+  try {
+    start({ demo: process.argv.includes('--demo') })
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
 }

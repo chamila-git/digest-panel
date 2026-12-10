@@ -1,0 +1,14 @@
+{
+  "name": "digest-panel",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A phone reading app for content that agents publish as typed blocks.",
+  "type": "module",
+  "bin": { "digest": "./bin/digest.mjs" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.mjs",
+    "demo": "node --disable-warning=ExperimentalWarning server.mjs --demo",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "engines": { "node": ">=22.13" }
+}

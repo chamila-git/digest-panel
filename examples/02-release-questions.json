@@ -1,0 +1,29 @@
+{
+  "format": "digest/v2",
+  "project": "digest-panel",
+  "key": "release-plan-questions",
+  "kind": "questions",
+  "title": "Three decisions for the first release",
+  "summary": "I need your answers on timing, sign-in and notifications before I start the release work.",
+  "topics": ["release"],
+  "priority": "high",
+  "blocks": [
+    { "type": "markdown", "text": "The build is ready for a first release. These answers decide the order of the remaining work." },
+    { "type": "form", "id": "release-plan", "title": "Release plan", "intro": "Each question has a comment box if you want to add detail.", "due": "Friday",
+      "questions": [
+        { "id": "when", "text": "When should the first release go out?", "type": "single", "required": true, "recommended": "next-week",
+          "options": [
+            { "value": "this-week", "label": "This week", "hint": "Ships without notifications." },
+            { "value": "next-week", "label": "Next week", "hint": "Adds phone notifications first." }
+          ] },
+        { "id": "why", "text": "What makes this week important?", "type": "long-text", "show_if": { "question": "when", "equals": "this-week" } },
+        { "id": "signin", "text": "How should you sign in?", "type": "single", "allow_other": true,
+          "options": ["Password", "Passkey"] },
+        { "id": "notify", "text": "Which entries should notify your phone?", "type": "multi",
+          "options": ["Questions", "High priority reports", "Task updates"] },
+        { "id": "confidence", "text": "How confident are you in the reading layout?", "type": "scale",
+          "scale": { "min": 1, "max": 5, "min_label": "Not yet", "max_label": "Ready" } }
+      ] }
+  ],
+  "sources": []
+}

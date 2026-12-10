@@ -1,0 +1,58 @@
+{
+  "format": "digest/v2",
+  "project": "garden",
+  "key": "composting-basics",
+  "kind": "learning",
+  "title": "How a compost heap works",
+  "summary": "A heap needs a balance of greens and browns, air and water. Turn it every two weeks.",
+  "topics": ["compost", "soil"],
+  "blocks": [
+    { "type": "takeaways", "items": [
+      "Mix about three parts browns to one part greens by volume.",
+      "Turn the heap every two weeks so air reaches the middle.",
+      "Keep it as damp as a wrung-out sponge."
+    ] },
+    { "type": "layers", "layers": [
+      { "label": "Top", "boxes": [{ "label": "Browns: leaves, card" }, { "label": "Cover" }] },
+      { "label": "Middle", "boxes": [{ "label": "Greens: peelings, grass", "highlight": true }, { "label": "Browns", "tone": "warning" }] },
+      { "label": "Base", "boxes": [{ "label": "Twigs for air", "tone": "success" }] }
+    ] },
+    { "type": "sequence", "actors": [
+      { "id": "you", "label": "You" },
+      { "id": "heap", "label": "Heap" },
+      { "id": "life", "label": "Microbes" }
+    ], "steps": [
+      { "from": "you", "to": "heap", "text": "Add greens and browns" },
+      { "from": "heap", "to": "life", "text": "Food and air" },
+      { "from": "life", "to": "heap", "text": "Heat, 50 to 60 °C", "kind": "reply" },
+      { "from": "you", "to": "heap", "text": "Turn every two weeks" },
+      { "from": "heap", "to": "you", "text": "Compost in 3 to 6 months", "kind": "reply" }
+    ] },
+    { "type": "chart", "chart": "stacked-bar", "title": "What went on the heap each month", "unit": "buckets",
+      "x": ["Sep", "Oct", "Nov"],
+      "series": [
+        { "name": "Greens", "values": [6, 4, 3] },
+        { "name": "Browns", "values": [10, 14, 9] }
+      ] },
+    { "type": "progress", "items": [
+      { "label": "Heap one", "done": 4, "total": 6 },
+      { "label": "Heap two", "done": 1, "total": 6 }
+    ] },
+    { "type": "tabs", "tabs": [
+      { "label": "Greens", "blocks": [{ "type": "markdown", "text": "Fruit and vegetable peelings, coffee grounds, fresh grass cuttings." }] },
+      { "label": "Browns", "blocks": [{ "type": "markdown", "text": "Dry leaves, shredded card, straw, small twigs." }] },
+      { "label": "Never add", "blocks": [{ "type": "callout", "tone": "danger", "text": "Meat, dairy and cooked food attract pests." }] }
+    ] },
+    { "type": "quiz", "id": "compost-check", "title": "Quick check", "questions": [
+      { "id": "ratio", "text": "Roughly what mix of browns to greens works best?", "type": "single",
+        "options": ["One to three", "Three to one", "Equal parts"], "answer": "Three to one",
+        "explanation": "Browns bring carbon and structure. Too many greens make the heap wet and smelly." },
+      { "id": "browns", "text": "Which of these are browns?", "type": "multi",
+        "options": ["Dry leaves", "Coffee grounds", "Shredded card"], "answer": ["Dry leaves", "Shredded card"],
+        "explanation": "Coffee grounds look brown but are rich in nitrogen, so they count as greens." }
+    ] }
+  ],
+  "sources": [
+    { "label": "Home composting guide", "url": "https://example.com/compost" }
+  ]
+}

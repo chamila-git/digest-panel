@@ -1,0 +1,21 @@
+{
+  "format": "digest/v2",
+  "project": "garden",
+  "key": "raised-bed-material",
+  "kind": "options",
+  "title": "Which material for the raised beds?",
+  "summary": "Untreated larch lasts about ten years for a fair price. I recommend it, but the choice is yours.",
+  "topics": ["raised-beds"],
+  "blocks": [
+    { "type": "options", "id": "bed-material", "ask": true, "options": [
+      { "id": "larch", "title": "Untreated larch", "summary": "Lasts about ten years without treatment and looks natural.", "pros": ["Fair price", "No chemicals"], "cons": ["Greys over time"], "recommended": true },
+      { "id": "steel", "title": "Galvanised steel", "summary": "Lasts twenty years or more and needs no care.", "pros": ["Very durable", "Slim walls"], "cons": ["Twice the price", "Gets hot in summer"] },
+      { "id": "pallets", "title": "Reused pallets", "summary": "Almost free, but lasts two or three years.", "pros": ["Cheap"], "cons": ["Short life", "Unknown treatment"] }
+    ] },
+    { "type": "columns", "columns": [
+      { "blocks": [{ "type": "markdown", "text": "**Cost for two beds**\n\nLarch about 180, steel about 360, pallets almost nothing." }] },
+      { "blocks": [{ "type": "markdown", "text": "**Lifetime**\n\nLarch 10 years, steel 20 or more, pallets 2 to 3." }] }
+    ] }
+  ],
+  "sources": []
+}

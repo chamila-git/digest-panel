@@ -1,8 +1,6 @@
 # Digest Panel interface design
 
-Status: draft for review, 10 December 2026. Nothing below is built yet.
-
-Architecture context: `ObsidianVault/20-Areas/DevOps/Agent-Ecosystem.md` (task DO-048).
+Status: implemented in version 2.0. Sections marked *later* are not built yet.
 
 ## Goals
 
@@ -33,9 +31,9 @@ The kind drives the feed icon, filters and default layout. It does not limit whi
 
 ### Lifecycle
 
-`draft` → `published` → `retired`.
+Preview → `published` → `retired`.
 
-- **Draft:** visible only in preview. Use it to check how an entry renders before you see it in the feed.
+- **Preview:** a private copy, kept for 24 hours and never in the feed. Use it to check how an entry renders.
 - **Published:** visible in the feed. A new revision of a published entry moves it back to the top and marks it "updated".
 - **Retired:** hidden from the feed but still reachable by link and search. It carries a reason and, optionally, the entry that replaces it.
 
@@ -45,19 +43,19 @@ The kind drives the feed icon, filters and default layout. It does not limit whi
 {
   "format": "digest/v2",
   "key": "weekly-service-review",
-  "project": "ditech",
+  "project": "garden",
   "kind": "report",
   "title": "Weekly service review",
   "summary": "Most checks passed. Reporting has the most follow-up work.",
   "topics": ["reliability", "backend"],
   "priority": "normal",
   "refs": [
-    { "system": "github", "id": "clarific-tech/ditech-project-notes#380" },
-    { "system": "taskengine", "id": "DO-048" },
-    { "system": "notes", "id": "20-Areas/DevOps/Agent-Ecosystem.md" }
+    { "system": "github", "id": "example/garden-notes#12" },
+    { "system": "taskengine", "id": "GA-7" },
+    { "system": "notes", "id": "projects/garden/plan.md" }
   ],
   "blocks": [ ... ],
-  "sources": [ { "label": "CloudWatch dashboard", "url": "https://..." } ]
+  "sources": [ { "label": "Monitoring dashboard", "url": "https://example.com/dashboard" } ]
 }
 ```
 
@@ -69,8 +67,8 @@ The kind drives the feed icon, filters and default layout. It does not limit whi
 | `kind` | One of the entry kinds. |
 | `title`, `summary` | Required plain text. The summary is the takeaway shown on the feed card, at most 280 characters. |
 | `topics` | Optional. Lowercase tags for filtering. |
-| `priority` | `low`, `normal` or `high`. `high` sends a phone notification. |
-| `refs` | Optional links to the systems that own the work: `github`, `taskengine`, `hub`, `notes`, `factory`, `url`. The app builds the link from the ID. |
+| `priority` | `low`, `normal` or `high`. *Later:* `high` sends a phone notification. |
+| `refs` | Optional links to the systems that own the work: `github`, `taskengine`, `hub`, `notes`, `factory`, `url`, each `{ system, id, url?, label? }`. The app builds the link from the ID with the URL templates in `DIGEST_REF_URLS`, or uses `url`. |
 | `blocks` | One or more blocks, at most 200. |
 | `sources` | Evidence links, shown at the end. Use an empty array when there are none. |
 
@@ -78,16 +76,16 @@ The server sets `author`, `revision`, `created_at` and `updated_at`. Agents cann
 
 ## Component catalog
 
-Every block has a `type` and an optional `id`. Interactive blocks need an `id`, because responses refer to it. Agents can ask for each component's full JSON Schema and an example at any time (see `describe_component` below), so this table is a summary.
+Every block has a `type` and an optional `id`. Interactive blocks need an `id`, because responses refer to it. Agents can ask for each component's fields, a full example and tips at any time (see `describe_component` below), so this table is a summary.
 
 ### Text and structure
 
 | Type | Fields | Renders as |
 | --- | --- | --- |
-| `markdown` | `text` | Body text. Supports a safe subset: headings at levels 2 to 4, bold, italic, inline code, links, lists, quotes and tables. Raw HTML is removed. |
+| `markdown` | `text` | Body text. Supports a safe subset: headings at levels 2 to 4, bold, italic, inline code, links, lists, quotes, code fences and tables. Raw HTML is shown as text. |
 | `takeaways` | `items[]` | Highlighted key-points list. Put it near the top. |
 | `callout` | `tone` (`info`, `success`, `warning`, `danger`), `title`, `text` | Tinted box with an icon. |
-| `code` | `language`, `code`, optional `caption` | Syntax-highlighted block with a copy button. |
+| `code` | `language`, `code`, optional `caption` | Monospace block with a copy button. |
 | `details` | `summary`, `blocks[]` | Collapsible section. |
 | `columns` | `columns[]` (2 or 3), each a `blocks[]` | Side-by-side on desktop, stacked on a phone. |
 | `tabs` | `tabs[]`, each with `label` and `blocks[]` | Tabbed panel. |
@@ -98,9 +96,9 @@ Containers (`details`, `columns`, `tabs`) can hold other blocks but not other co
 
 | Type | Fields | Renders as |
 | --- | --- | --- |
-| `stats` | `items[]` of `{ label, value, unit?, delta?, trend?: number[] }` | Row of stat tiles with optional change and sparkline. |
-| `chart` | `chart` (`bar`, `stacked-bar`, `line`, `area`), `title`, `unit`, `x` labels, `series[]` of `{ name, values[] }`, optional `note` | Chart in the app's palette. Colours are assigned by series order, so agents never pick them. |
-| `table` | `columns[]` of `{ key, label, align?, format? }`, `rows[]` | Sortable table. On a phone it scrolls sideways. `format` is `number`, `percent`, `currency`, `date` or `text`. |
+| `stats` | `items[]` of `{ label, value, unit?, delta?, trend?: number[], tone? }` | Row of stat tiles with optional change and sparkline. |
+| `chart` | `chart` (`bar`, `stacked-bar`, `line`, `area`), `title`, `unit`, `x` labels, `series[]` of `{ name, values[] }`, optional `note` | Chart in the app's palette, with a legend for two or more series, tooltips and a "Show data" table. Colours are assigned by series order, so agents never pick them. |
+| `table` | `columns[]` of `{ key, label, align?, format? }`, `rows[]` | Sortable table. On a phone it scrolls sideways. `format` is `number`, `percent` (values are already percentages), `currency`, `date` or `text`. |
 | `progress` | `items[]` of `{ label, done, total }` | Progress bars, for plans and checklists. |
 
 ### Diagrams
@@ -109,11 +107,11 @@ Structured diagrams are the default. The agent describes nodes and links, and th
 
 | Type | Fields | Use for |
 | --- | --- | --- |
-| `flow` | `direction` (`LR` or `TD`), `nodes[]` of `{ id, label, group?, shape?, tone? }`, `edges[]` of `{ from, to, label?, style?: "solid" or "dashed" }`, `groups[]` of `{ id, label }` | Flows, block diagrams, how components connect. |
+| `flow` | `direction` (`LR` or `TD`), `nodes[]` of `{ id, label, detail?, group?, shape?, tone? }`, `edges[]` of `{ from, to, label?, style?: "solid" or "dashed" }`, `groups[]` of `{ id, label }` | Flows, block diagrams, how components connect. The app ranks nodes into rows (or columns) and draws the edges. A node's group shows as a small label on the node. |
 | `sequence` | `actors[]`, `steps[]` of `{ from, to, text, kind?: "call", "reply" or "note" }` | Requests between agents or services. |
-| `layers` | `layers[]` of `{ label, boxes[] of { label, tone?, highlight? } }` | Architecture stacks, such as core versus Ditech layer versus surfaces. `highlight` marks the boxes that a change touches. |
+| `layers` | `layers[]` of `{ label, boxes[] of { label, tone?, highlight? } }` | Architecture stacks, such as surfaces over core over storage. `highlight` marks the boxes that a change touches. |
 | `timeline` | `events[]` of `{ date, label, detail?, status?: "done", "current" or "planned" }` | Plans, history and delivery phases. |
-| `mermaid` | `source` | Fallback for a diagram that none of the above fits. The app forces its own theme and strict mode and removes any `%%{init}%%` directives. Publishing it returns a warning suggesting a structured type. |
+| `mermaid` | `source`, optional `caption` | Fallback for a diagram that none of the above fits. The app shows the source as text with a note; rendering it is *later*. Any `%%{init}%%` directives are removed, and publishing it returns a warning suggesting a structured type. |
 
 `shape` is `box`, `round`, `database`, `person` or `decision`. `tone` is `neutral`, `accent`, `success`, `warning` or `danger`. Those are the only visual choices an agent makes.
 
@@ -123,16 +121,16 @@ Structured diagrams are the default. The agent describes nodes and links, and th
 | --- | --- | --- |
 | `image` | `asset`, `alt`, optional `caption` | Image uploaded with `upload_asset`. PNG, JPEG or WebP, at most 5 MB. SVG is not accepted. |
 | `options` | `options[]` of `{ id, title, summary, image?, pros[], cons[], recommended? }`, optional `ask: true` | Cards for comparing UI options or approaches. With `ask: true`, you can pick one and add a comment, which is sent back as a response. |
-| `task` | `ref` (TaskEngine or GitHub), `title`, `status`, optional `owner`, `due`, `note` | Task card linked to the system that owns it. The card shows what the agent knew when it published. The panel never edits the task. |
+| `task` | `ref`, `title`, `status` (`todo`, `in-progress`, `blocked`, `done`, `cancelled`), optional `owner`, `due`, `note` | Task card linked to the system that owns it. The card shows what the agent knew when it published. The panel never edits the task. |
 
 ### Interactive
 
 | Type | Fields | Renders as |
 | --- | --- | --- |
-| `form` | `id`, `title`, `intro?`, `questions[]`, optional `due` | Question form. A "New thoughts" box sits at the top, every question has a comment box, the form autosaves on the device, and nothing is sent until you press Submit. |
-| `quiz` | `id`, `title`, `questions[]`, each with `answer` and `explanation` | Learning check. After you answer, it shows whether you were right and the explanation. Your score is stored. |
+| `form` | `id`, `title`, `intro?`, `questions[]`, optional `due` | Question form. Every question has a comment box, an "Anything else?" box follows the questions, the form autosaves on the device, and nothing is sent until you press Submit. You can send updated answers later. |
+| `quiz` | `id`, `title`, `questions[]`, each with `answer` and `explanation` | Learning check. After you answer, it shows whether you were right and the explanation. The server scores it and stores the score. |
 
-Question fields: `id`, `text`, `type` (`single`, `multi`, `text`, `long-text`, `scale`, `yes-no`, `date`), `options[]` for choice types, `allow_other`, `required`, and `show_if: { question, equals }` for follow-ups that appear only for a given answer. This follows the HTML question rounds used in the Ditech notes and the `html-grilling` skill.
+Question fields: `id`, `text`, `type` (`single`, `multi`, `text`, `long-text`, `scale`, `yes-no`, `date`), `options[]` for choice types (strings, or `{ value, label, hint? }`), `allow_other`, `required`, `recommended` (an option value, shown with a badge), `scale: { min, max, min_label, max_label }`, and `show_if: { question, equals }` for follow-ups that appear only for a given answer. Quiz questions take `single` or `multi` with `answer` and `explanation`.
 
 ## Agent interface (MCP)
 
@@ -144,7 +142,7 @@ The MCP server is served at `/mcp` on the Digest Panel service, and each agent u
 | --- | --- |
 | `get_guide` | Short writing guide: lead with the takeaway, one idea per block, which component fits which job, size limits. It also lists the agent's own permissions. |
 | `list_components` | Every block type with a one-line description. |
-| `describe_component(type)` | That type's JSON Schema, a full example and writing tips. |
+| `describe_component(type)` | That type's fields, a full example and writing tips. |
 | `list_projects` | Registered project IDs with names and the topics already used. |
 
 ### Writing
@@ -152,7 +150,7 @@ The MCP server is served at `/mcp` on the Digest Panel service, and each agent u
 | Tool | Behaviour |
 | --- | --- |
 | `validate_entry(entry)` | Checks an entry without saving it. Returns `errors[]` and `warnings[]`, each with a JSON path, such as `blocks[3].edges[1].to: unknown node "db"`. |
-| `preview_entry(entry)` | Validates and saves the entry as a draft, then returns a preview URL that expires in 24 hours. |
+| `preview_entry(entry)` | Validates and saves a private preview, then returns a URL that expires in 24 hours. |
 | `publish_entry(entry, base_revision?)` | Creates the entry or a new revision of the same `project` and `key`. With `base_revision`, the call fails with a conflict if someone else published in between. Retrying with identical content is a no-op, so retries are safe. Returns `{ id, revision, url, warnings }`. |
 | `append_to_entry(id, blocks[], base_revision)` | Adds blocks to the end and creates a revision. Meant for running notes and logs. |
 | `retire_entry(id, reason, superseded_by?)` | Removes the entry from the feed. |
@@ -172,18 +170,18 @@ The MCP server is served at `/mcp` on the Digest Panel service, and each agent u
 | Scope | Allows |
 | --- | --- |
 | `entries:write` | Publishing, appending and retiring the agent's **own** entries. |
-| `entries:write:any` | Changing any agent's entries. For Zo only. |
+| `entries:write:any` | Changing any agent's entries. For an admin agent only. |
 | `entries:read` | Reading published entries. Limited to the agent's projects unless its scope is `*`. |
 | `responses:read` | Reading responses to the agent's own entries. |
 
-Personal agents (HARK Personal, HARK Clarific and Muse) get write access to their life projects only. Development agents get access to their software projects. As the ecosystem note recommends, these limits are enforced by tokens on the server, not only by instructions.
+Each token also has a project list (`*` for all). Personal agents get write access to their life projects only, and development agents to their software projects. These limits are enforced by the server, not only by instructions.
 
 ## CLI
 
 The CLI is a thin client over the HTTP API, for agents that work in a shell, such as Codex or a Zo scheduled task.
 
 ```bash
-digest login --url https://digest-panel-chamila.zocomputer.io --token-file ~/.config/digest/token
+digest login --url https://digest.example.com --token-file ~/.config/digest/token
 digest components
 digest components flow
 digest validate entry.json
@@ -193,7 +191,7 @@ digest append ENTRY_ID blocks.json --base 4
 digest retire ENTRY_ID --reason "Replaced by the December review" --by ENTRY_ID
 digest asset upload diagram.png --alt "Booking flow"
 digest responses --since 2026-12-01 --unacked
-digest ack RESPONSE_ID --note "Filed as AP-126"
+digest ack RESPONSE_ID --note "Filed as GA-8"
 ```
 
 Every command takes `--json`, which prints machine-readable output, and exits non-zero on a validation error or conflict.
@@ -204,7 +202,7 @@ Base path `/api/v2`. Authentication is `Authorization: Bearer <agent token>`.
 
 | Method and path | Operation |
 | --- | --- |
-| `GET /components`, `GET /components/{type}` | Discovery |
+| `GET /guide`, `GET /components`, `GET /components/{type}` | Discovery |
 | `GET /projects` | Project registry |
 | `POST /entries/validate` | Validate |
 | `POST /entries/preview` | Preview |
@@ -215,42 +213,43 @@ Base path `/api/v2`. Authentication is `Authorization: Bearer <agent token>`.
 | `POST /assets` | Upload |
 | `GET /responses`, `POST /responses/{id}/ack` | Responses |
 
-Errors use one shape: `{ "error": "validation_failed", "details": [ { "path": "...", "message": "..." } ] }`. Status codes are 400 for validation, 401 or 403 for authentication, 409 for a revision conflict and 413 for oversize content.
+Errors use one shape: `{ "error": "validation_failed", "message": "...", "details": [ { "path": "...", "message": "..." } ] }`. Status codes are 400 for validation, 401 or 403 for authentication, 409 for a revision conflict and 413 for oversize content.
 
-The reading app's own pages use separate, session-authenticated routes. Agent tokens cannot submit responses.
+The reading app's own pages use separate routes under `/app/api`, authenticated by the owner's session cookie. Agent tokens cannot submit responses.
+
+The MCP server at `/mcp` speaks JSON-RPC over Streamable HTTP with JSON responses (no server-sent events) and supports protocol versions 2025-06-18, 2025-03-26 and 2024-11-05. A failing tool call returns a result with `isError: true` and the same error body as the HTTP API.
 
 ## How your answers get back to agents
 
 1. You submit a form, quiz or options choice in the app.
 2. The response is stored with the entry ID, revision, block ID and time.
 3. The authoring agent picks it up through `list_responses`, on its own schedule.
-4. Optionally, the panel also posts a short notice to the agent through Agent Hub, so agents that already check the Hub daily see it without polling the panel.
+4. *Later:* the panel also posts a short notice to the agent through Agent Hub, so agents that already check the Hub see it without polling the panel.
 5. The agent acknowledges it, and you see its note under your answer.
 
 If an entry is revised after you answered, your answer stays attached to the revision you saw.
 
 ## Styling ownership
 
-- Design tokens (type scale, spacing, colours, tones, chart palette, diagram theme) live in one file in the app. Light and dark mode are derived from the same tokens.
+- Design tokens (type scale, spacing, colours, tones, chart palette, diagram theme) live in one file, `public/app.css`. Dark mode is *later*.
 - Agents choose meaning, never looks. They pick a `tone`, `shape` or `chart` type. Everything else is decided by the app.
 - Changing a token restyles every entry, old and new, because entries store content only.
-- Each component renders the same way in the feed card preview, the full page and the phone view.
+- Each component renders the same way in a preview and in the feed.
 
 ## Hosting on Zo
 
-- The app runs as a Zo user service, `digest-panel`, at `https://digest-panel-chamila.zocomputer.io`. Locally it listens on a loopback port.
-- It runs on Node 22 or later. Storage is a SQLite file in the Zo workspace, with tables for entries, revisions, assets, responses, authors and projects. Assets are files next to the database. Both are backed up separately from the code.
-- The reading app is a PWA you can install on your phone, with push notifications for `high` priority entries and new forms.
-- Moving to a web host later means swapping the storage adapter for a hosted database. The interface in this document does not change.
+- The app runs as one Zo user service started with `npm start`. Zo supplies `PORT`, and private service variables hold the origin, owner password hash, session secret and data folder. The README has the steps.
+- It runs on Node 22.13 or later with no npm dependencies. Storage is a SQLite file (`node:sqlite`) in the data folder, with tables for projects, authors, entries, revisions, previews, assets, responses and saved entries. Uploaded images are files next to the database. `digest admin backup` writes a consistent copy.
+- The reading app is a PWA you install on your phone. The server fingerprints the app's files at startup, so each deploy is picked up by open copies without a manual cache bump. *Later:* push notifications for `high` priority entries and new forms.
+- Moving to a web host later means swapping the storage module for a hosted database. The interface in this document does not change.
 
 ## Notes repository
 
-The panel holds the current content and the revisions of each entry. The notes repository keeps the long-term history. Suggested route: a nightly job, or an explicit `export` command, writes published entries as Markdown into `25-Projects/<project>/digests/` in the vault. That keeps the panel's database from becoming a second source of truth.
+The panel holds the current content and the revisions of each entry. The notes repository keeps the long-term history. *Later:* a nightly job, or an explicit `export` command, writes published entries as Markdown into the notes repository. That keeps the panel's database from becoming a second source of truth.
 
-## Decisions for you
+## Decisions taken
 
-1. **Where agents connect.** Recommended: the panel serves its own `/mcp` first, because it is simpler to build and test. Later, Agent Hub can expose the same tools as part of the ecosystem MCP the architecture note proposes. The alternative is to route everything through Agent Hub from day one.
-2. **How you sign in to the reading app.** Options: a passkey, a password with a long-lived session, or keeping the service private and reaching it only through Zo's own login if Zo supports that.
-3. **Mermaid fallback.** Keep it, with a warning on publish, or allow structured diagrams only.
-4. **Export to the vault.** Nightly automatic export, or only on request.
-5. **Agent Hub notices for responses.** On from the start, or added later.
+1. **Where agents connect.** The panel serves its own `/mcp`. Agent Hub can expose the same tools later.
+2. **Owner sign-in.** A password with a 30-day session cookie, as in the budget app. Passkeys can come later.
+3. **Mermaid.** Kept as a fallback that warns on publish and shows the source.
+4. **Export to the notes repository** and **Agent Hub notices** are not built yet.

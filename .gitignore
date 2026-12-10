@@ -1,2 +1,4 @@
 /reports/
 /.env
+/data/
+node_modules/
